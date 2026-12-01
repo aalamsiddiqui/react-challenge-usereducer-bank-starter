@@ -26,9 +26,11 @@ const initialState = {
 };
 
 function reducer(state, action) {
-  // if (!state.isActive && action.type === "openAccount") return state;
+  if (!state.isActive && action.type !== "openAccount") return state;
+
   switch (action.type) {
     case "openAccount":
+      if (state.isActive) return state;
       return { ...state, isActive: true, balance: 500 };
     case "deposit":
       return {
@@ -41,27 +43,23 @@ function reducer(state, action) {
         balance: state.balance - action.payload,
       };
     case "requestLoan":
-      if(state.loan > 0) return state;
+      if (state.loan > 0) return state;
       return {
         ...state,
         balance: state.balance + action.payload,
         loan: action.payload,
       };
     case "payLoan":
-      
-        return {
-          ...state,
-          balance: state.balance - action.payload,
-          loan: 0
-          
-        };
-      return;
-
-    case "CloseAccount":
-      if (state.loan > 0 && state.balance !== 0) {
-        return state
+      if (state.loan === 0) return state;
+      return {
+        ...state,
+        balance: state.balance - state.loan,
+        loan: 0,
       };
-      return initialState
+
+    case "closeAccount":
+      if (state.loan > 0 || state.balance !== 0) return state;
+      return initialState;
 
     default:
       throw new Error("unknown");
@@ -75,49 +73,61 @@ export default function App() {
   );
   return (
     <div className="App">
-      <h1>useReducer Bank Account</h1>
-      <p>Balance: {balance}</p>
-      <p>Loan: {loan}</p>
+      <main className="bank-card">
+        <h1>useReducer Bank Account</h1>
 
-      <p>
-        <button
-          onClick={() => dispatch({ type: "openAccount" })}
-          disabled={isActive}
-        >
-          Open account
-        </button>
-      </p>
-      <p>
-        <button
-          onClick={() => dispatch({ type: "deposit", payload: 150 })}
-          disabled={!isActive}
-        >
-          Deposit 150
-        </button>
-      </p>
-      <p>
-        <button onClick={() => dispatch({ type: "withdraw", payload: 50 })} disabled={!isActive}>
-          Withdraw 50
-        </button>
-      </p>
-      <p>
-        <button onClick={() => dispatch({ type:'requestLoan', payload: 5000})} disabled={!isActive}>
-          Request a loan of 5000
-        </button>
-      </p>
-      <p>
-        <button onClick={() => dispatch({ type:'payLoan', payload: 5000})} disabled={!isActive}>
-          Pay loan
-        </button>
-      </p>
-      <p>
-        <button
-          onClick={() => dispatch({ type: "CloseAccount" })}
-          disabled={false}
-        >
-          Close account
-        </button>
-      </p>
+        <section className="account-summary" aria-label="Account summary">
+          <p>
+            <span>Balance</span>
+            <strong>{balance}</strong>
+          </p>
+          <p>
+            <span>Loan</span>
+            <strong>{loan}</strong>
+          </p>
+        </section>
+
+        <div className="actions">
+          <button
+            className="primary"
+            onClick={() => dispatch({ type: "openAccount" })}
+            disabled={isActive}
+          >
+            Open account
+          </button>
+          <button
+            onClick={() => dispatch({ type: "deposit", payload: 150 })}
+            disabled={!isActive}
+          >
+            Deposit 150
+          </button>
+          <button
+            onClick={() => dispatch({ type: "withdraw", payload: 50 })}
+            disabled={!isActive}
+          >
+            Withdraw 50
+          </button>
+          <button
+            onClick={() => dispatch({ type: "requestLoan", payload: 5000 })}
+            disabled={!isActive}
+          >
+            Request a loan of 5000
+          </button>
+          <button
+            onClick={() => dispatch({ type: "payLoan", payload: 5000 })}
+            disabled={!isActive || loan === 0}
+          >
+            Pay loan
+          </button>
+          <button
+            className="danger"
+            onClick={() => dispatch({ type: "closeAccount" })}
+            disabled={!isActive || loan !== 0 || balance !== 0}
+          >
+            Close account
+          </button>
+        </div>
+      </main>
     </div>
   );
 }
